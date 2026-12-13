@@ -1,0 +1,9 @@
+{
+  "enabled": true,
+  "side": "left",
+  "zone_percent": 30,
+  "zone_width": 2,
+  "dwell_ms": 120,
+  "height_percent": 40,
+  "hide_delay_ms": 700
+}

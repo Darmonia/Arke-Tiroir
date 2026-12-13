@@ -45,6 +45,7 @@ pub(crate) fn open_session_windows(
                     bounds: restored.map(|r| r.bounds),
                     display: restored.and_then(|r| r.display),
                     focus: false,
+                    drawer: false,
                 };
                 open_workspace_window(cx, &services, start, None, Instant::now(), None)
             });
@@ -92,6 +93,7 @@ pub(crate) fn last_window(cx: &App) -> Option<gpui::WindowHandle<Workspace>> {
         .windows()
         .into_iter()
         .filter_map(|w| w.downcast::<Workspace>())
+        .filter(|w| !crate::drawer::is_drawer(w.window_id(), cx))
         .collect();
     let last = cx
         .try_global::<workspace::LastActiveWindow>()
@@ -251,6 +253,7 @@ pub(crate) fn open_explorer_window(
                 .or_else(|| later_window_bounds(first_window, remembered, cx)),
             display: restored.and_then(|r| r.display),
             focus: true,
+            drawer: false,
         };
         let wait_for_session = first_window && !loaded && bench.is_none();
         let handle = open_workspace_window(cx, services, start, bench, started_at, received)?;
@@ -287,6 +290,7 @@ pub(crate) fn open_explorer_window(
             .or_else(|| later_window_bounds(first_window, remembered, cx)),
         display: restored.and_then(|r| r.display),
         focus: true,
+        drawer: false,
     };
     let handle = open_workspace_window(cx, services, start, bench, started_at, received)?;
     // The pinned tabs in front of the last folder (#1107); a start on Home gets them as it
@@ -328,6 +332,7 @@ pub(crate) fn open_moved_tab_window(
         bounds: Some(WindowBounds::Windowed(bounds)),
         display,
         focus: true,
+        drawer: false,
     };
     let handle = open_workspace_window(cx, services, start, None, Instant::now(), None)?;
     handle
@@ -349,6 +354,26 @@ struct WindowStart {
     display: Option<gpui::DisplayId>,
     /// Takes the foreground; the other windows of a restored session open behind.
     focus: bool,
+    /// The drawer window (drawer.rs): made hidden, and kept out of the saved session.
+    drawer: bool,
+}
+
+/// The drawer's window (drawer.rs): Arke as usual, opened hidden at the default size; the drawer
+/// places and shows it.
+pub(crate) fn open_drawer_window(
+    cx: &mut App,
+    services: &Services,
+) -> Option<gpui::WindowHandle<Workspace>> {
+    let start = WindowStart {
+        path: home_folder(),
+        default: true,
+        session: None,
+        bounds: None,
+        display: None,
+        focus: false,
+        drawer: true,
+    };
+    open_workspace_window(cx, services, start, None, Instant::now(), None)
 }
 
 fn open_workspace_window(
@@ -376,6 +401,7 @@ fn open_workspace_window(
                 ..Default::default()
             }),
             focus: start.focus,
+            show: !start.drawer,
             display_id: start.display,
             window_min_size: Some(size(theme::scaled_px(720.), theme::scaled_px(480.))),
             // Windows 11: Mica shows through the frame (sidebar, top bar); the list is a layer on
@@ -388,6 +414,9 @@ fn open_workspace_window(
             ..Default::default()
         },
         move |window, cx| {
+            if start.drawer {
+                crate::drawer::register(window, cx);
+            }
             if let Some(hwnd) = crate::shell::window_ref(window) {
                 platform::sys::label_app_window(hwnd);
             }

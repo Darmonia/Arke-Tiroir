@@ -471,6 +471,9 @@ pub(crate) fn select_items(
         let Some(workspace) = handle.downcast::<Workspace>() else {
             continue;
         };
+        if crate::drawer::is_drawer(handle.window_id(), cx) {
+            continue;
+        }
         let done = workspace.update(cx, |workspace, window, cx| {
             let done = workspace.active_view().update(cx, |view, cx| {
                 view.select_in_folder(folder, shown.clone(), cx)

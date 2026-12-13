@@ -33,6 +33,10 @@ pub(crate) fn save_tabs(
     place: Option<WindowPlace>,
     cx: &mut App,
 ) {
+    // The drawer is not part of the session (drawer.rs).
+    if crate::drawer::is_drawer(window, cx) {
+        return;
+    }
     change(cx, |open| {
         if let Some((_, saved)) = open.iter_mut().find(|(id, _)| *id == window) {
             saved.session = session;
@@ -44,6 +48,9 @@ pub(crate) fn save_tabs(
 
 /// A window moved or was resized.
 pub(crate) fn save_place(window: WindowId, place: WindowPlace, cx: &mut App) {
+    if crate::drawer::is_drawer(window, cx) {
+        return;
+    }
     change(cx, |open| {
         if let Some((_, saved)) = open.iter_mut().find(|(id, _)| *id == window) {
             saved.place = Some(place);
@@ -54,6 +61,10 @@ pub(crate) fn save_place(window: WindowId, place: WindowPlace, cx: &mut App) {
 /// A window became the active one: it is where folders from outside go
 /// ([`LastActiveWindow`]), and it comes first in the session, so a restore puts it in front again.
 pub(crate) fn activated(handle: AnyWindowHandle, cx: &mut App) {
+    // Folders from outside never go to the drawer (drawer.rs).
+    if crate::drawer::is_drawer(handle.window_id(), cx) {
+        return;
+    }
     cx.set_global(LastActiveWindow(Some(handle)));
     let window = handle.window_id();
     change(cx, |open| {
@@ -75,10 +86,10 @@ pub(crate) fn keep_all(cx: &mut App) {
 }
 
 fn closed(cx: &mut App, window: WindowId) {
-    let others = cx
-        .windows()
-        .iter()
-        .any(|w| w.downcast::<Workspace>().is_some());
+    let others = cx.windows().iter().any(|w| {
+        w.downcast::<Workspace>()
+            .is_some_and(|h| !crate::drawer::is_drawer(h.window_id(), cx))
+    });
     if others {
         change(cx, |open| open.retain(|(id, _)| *id != window));
     } else {

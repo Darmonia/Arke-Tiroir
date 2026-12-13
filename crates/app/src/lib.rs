@@ -70,6 +70,7 @@ mod cli;
 mod cloud_places;
 mod commands;
 mod crashlog;
+mod drawer;
 mod explorer;
 mod external;
 mod finish_first;
@@ -533,6 +534,10 @@ fn app_main(mut args: Args) {
             follow_autostart_setting(&store, &services, cx);
             follow_takeover_setting(&store, &services, cx);
             follow_win_e_hook(&store, &services, cx);
+        }
+        // BCS fork: the drawer that comes up from the screen's edge (drawer.rs).
+        if resident && bench.is_none() {
+            drawer::start(cx, &services);
         }
         // The key that brings Arke forward from any program (#293); none is set by default.
         if bench.is_none() {
