@@ -2,7 +2,7 @@
 //! its full width, when the pointer rests on a contact zone at the screen's left (or right) edge,
 //! and hides again once the pointer has left it. Modeled on the "Exploration" drawer of BCStartup.
 //!
-//! Off unless `drawer.json` exists beside the settings file (`%LOCALAPPDATA%\Arke`); `{}` turns it
+//! Off unless `drawer.json` exists beside the settings file (`%APPDATA%\Arke`); `{}` turns it
 //! on with the defaults of [`Config`]. Only the resident Arke (the one in the notification area)
 //! runs it. The drawer is an ordinary Arke window (tabs, sidebar, everything), kept hidden between
 //! uses so its tabs stay as they were. It is left out of the saved session and of "the window used
@@ -170,6 +170,10 @@ impl Area {
 }
 
 /// What the probe saw at one look.
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "The probe records independent observations that can be true at the same time."
+)]
 struct Sample {
     now: Instant,
     x: i32,
@@ -455,8 +459,7 @@ fn menu_open() -> bool {
     };
     // SAFETY: info is a local the call fills; thread 0 means the foreground thread.
     if unsafe { GetGUIThreadInfo(0, &raw mut info) }.is_ok() {
-        let busy =
-            GUI_INMENUMODE.0 | GUI_POPUPMENUMODE.0 | GUI_SYSTEMMENUMODE.0 | GUI_INMOVESIZE.0;
+        let busy = GUI_INMENUMODE.0 | GUI_POPUPMENUMODE.0 | GUI_SYSTEMMENUMODE.0 | GUI_INMOVESIZE.0;
         if info.flags.0 & busy != 0 {
             return true;
         }
@@ -486,7 +489,11 @@ fn menu_window_visible() -> bool {
 fn show(cx: &mut App, services: &Services, work: Area) {
     let (config, shared, window) = {
         let state = cx.global::<State>();
-        (state.config.clone(), Arc::clone(&state.shared), state.window)
+        (
+            state.config.clone(),
+            Arc::clone(&state.shared),
+            state.window,
+        )
     };
     let existing = window.and_then(|handle| {
         handle
@@ -550,6 +557,10 @@ fn hide(cx: &mut App) {
 fn as_tool_window(hwnd: HWND) {
     // SAFETY: a plain Win32 call on Arke's own window.
     let style = unsafe { GetWindowLongPtrW(hwnd, GWL_EXSTYLE) };
+    #[expect(
+        clippy::cast_possible_wrap,
+        reason = "Both Win32 flags (0x80 and 0x40000) fit in isize even on 32-bit targets."
+    )]
     let style = (style | WS_EX_TOOLWINDOW.0 as isize) & !(WS_EX_APPWINDOW.0 as isize);
     // SAFETY: as above.
     unsafe { SetWindowLongPtrW(hwnd, GWL_EXSTYLE, style) };

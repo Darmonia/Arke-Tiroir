@@ -1,10 +1,11 @@
-# Arke — version tiroir (BCS)
+# Arke — drawer mode (BCS)
 
-Version personnelle d'Arke (https://github.com/Koimsurai/Arke, licence AGPL-3.0), basée sur Arke 0.12.3.
+This personal fork of [Arke](https://github.com/Koimsurai/Arke) is based on Arke 0.12.3 and licensed under AGPL-3.0.
 
-Ajout : un mode « tiroir ». Quand le pointeur reste contre le bord gauche de l'écran, dans sa partie basse,
-la fenêtre Arke complète apparaît en bas de l'écran (40 % de la hauteur), puis se cache quand le pointeur s'en va.
+This fork adds drawer mode. When the pointer rests on the lower part of the screen's left edge,
+the full Arke window appears at the bottom of the screen, taking up 40% of its height.
+The window hides when the pointer moves away.
 
-- Code du tiroir : `crates/app/src/drawer.rs` (+ petits raccords dans `app_windows.rs`, `lib.rs`, `open_request.rs`, `session.rs`).
-- Réglages par défaut : `bcs-tiroir/drawer.json`, à copier dans `%APPDATA%\Arke\drawer.json`.
-- Compilation : `cargo build -p arke-app --profile release-fast` (exécutable : `target\release-fast\arke.exe`).
+- Drawer code lives in `crates/app/src/drawer.rs`, with small changes in `app_windows.rs`, `lib.rs`, `open_request.rs`, and `session.rs`.
+- For the default settings, copy `bcs-tiroir/drawer.json` to `%APPDATA%\Arke\drawer.json`.
+- Run `cargo build -p arke-app --profile release-fast` to build `target\release-fast\arke.exe`.
